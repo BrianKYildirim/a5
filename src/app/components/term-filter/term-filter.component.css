@@ -1,0 +1,31 @@
+.term-filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  align-content: flex-start;
+  gap: 1rem;
+  margin: 0;
+  padding: 1rem 1.25rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+legend {
+  float: left;
+  width: 100%;
+  font-weight: 700;
+  color: var(--primary);
+}
+
+.field select {
+  min-width: 11rem;
+}
+
+@media (max-width: 480px) {
+  .field,
+  .field select,
+  .term-filter .btn {
+    width: 100%;
+  }
+}

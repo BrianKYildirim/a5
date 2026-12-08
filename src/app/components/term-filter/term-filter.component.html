@@ -1,0 +1,29 @@
+<fieldset class="term-filter">
+  <legend>Filter by academic term</legend>
+  <div class="field">
+    <label for="year-filter">Year</label>
+    <select id="year-filter" [ngModel]="filter().year" (ngModelChange)="setYear($event)">
+      <option value="">All years</option>
+      @for (year of years(); track year) {
+        <option [value]="year">{{ year }}</option>
+      }
+    </select>
+  </div>
+  <div class="field">
+    <label for="quarter-filter">Quarter</label>
+    <select id="quarter-filter" [ngModel]="filter().quarter" (ngModelChange)="setQuarter($event)">
+      <option value="">All quarters</option>
+      @for (quarter of quarters; track quarter.value) {
+        <option [value]="quarter.value">{{ quarter.label }}</option>
+      }
+    </select>
+  </div>
+  <button
+    type="button"
+    class="btn btn-secondary"
+    (click)="reset()"
+    [disabled]="filter().year === '' && filter().quarter === ''"
+  >
+    Reset filters
+  </button>
+</fieldset>

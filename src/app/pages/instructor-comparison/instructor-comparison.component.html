@@ -1,0 +1,134 @@
+<p class="visually-hidden" role="status">{{ statusMessage() }}</p>
+
+@if (course(); as course) {
+  <a class="back-link" [routerLink]="['/course', course.id]" [queryParams]="{ year: filter().year || null, quarter: filter().quarter || null }">
+    &larr; Back to {{ course.department }} {{ course.courseNumber }} details
+  </a>
+}
+<h1 tabindex="-1">{{ heading() }}</h1>
+
+@switch (status()) {
+  @case ('loading') {
+    <p class="message">Loading historical grades...</p>
+  }
+  @case ('not-found') {
+    <div class="message message-error">
+      <p>We could not find a course with the identifier "{{ courseId() }}".</p>
+      <p><a routerLink="/">Return to course search</a></p>
+    </div>
+  }
+  @case ('error') {
+    <div class="message message-error">
+      <p>Unable to retrieve historical grades. {{ errorMessage() }}</p>
+      <p><button type="button" class="btn btn-secondary" (click)="load()">Try again</button></p>
+    </div>
+  }
+  @case ('ready') {
+    @if (course(); as course) {
+      <p class="lead">{{ course.title }}</p>
+
+      @if (instructorNames().length < 2) {
+        <p class="message message-info">
+          A comparison is unavailable because fewer than two instructors have recorded letter grades for this course.
+        </p>
+      } @else {
+        <div class="controls">
+          <fieldset class="card instructor-select">
+            <legend>Choose instructors</legend>
+            <div class="field">
+              <label for="instructor-1">Instructor 1</label>
+              <select id="instructor-1" [(ngModel)]="instructor1" (ngModelChange)="updateUrl()">
+                <option value="">Select an instructor</option>
+                @for (name of instructorNames(); track name) {
+                  <option [value]="name" [disabled]="name === instructor2()">{{ name }}</option>
+                }
+              </select>
+            </div>
+            <div class="field">
+              <label for="instructor-2">Instructor 2</label>
+              <select id="instructor-2" [(ngModel)]="instructor2" (ngModelChange)="updateUrl()">
+                <option value="">Select an instructor</option>
+                @for (name of instructorNames(); track name) {
+                  <option [value]="name" [disabled]="name === instructor1()">{{ name }}</option>
+                }
+              </select>
+            </div>
+          </fieldset>
+
+          <app-term-filter [years]="years()" [filter]="filter()" (filterChange)="onFilterChange($event)" />
+        </div>
+
+        @if (compared().length < 2) {
+          <p class="message message-info">Select two different instructors to see their distributions side by side.</p>
+        } @else {
+          <div class="compare-grid">
+            @for (instructor of compared(); track instructor.name; let i = $index) {
+              <section class="card" [attr.aria-labelledby]="'instructor-heading-' + i">
+                <h2 [id]="'instructor-heading-' + i">{{ instructor.name }}</h2>
+                <dl class="mini-stats">
+                  <div><dt>Est. avg GPA</dt><dd>{{ formatGpa(instructor.summary.estimatedGpa) }}</dd></div>
+                  <div><dt>Letter grades</dt><dd>{{ instructor.summary.total | number }}</dd></div>
+                  <div><dt>A grades</dt><dd>{{ percentage(instructor, 'A') }}</dd></div>
+                </dl>
+                <app-grade-distribution
+                  [summary]="instructor.summary"
+                  [heading]="'Grade distribution for ' + instructor.name"
+                  [emptyMessage]="instructor.sectionCount === 0
+                    ? 'No historical sections for this instructor in the selected term.'
+                    : 'Only non-letter outcomes (such as Pass/No Pass) were recorded in the selected term.'"
+                />
+              </section>
+            }
+          </div>
+
+          <div class="table-wrapper">
+            <table class="data-table">
+              <caption>Side-by-side comparison ({{ filter().year || filter().quarter ? 'filtered terms' : 'all terms' }})</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Metric</th>
+                  <th scope="col" class="num">{{ compared()[0].name }}</th>
+                  <th scope="col" class="num">{{ compared()[1].name }}</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row">Estimated average GPA</th>
+                  <td class="num">{{ formatGpa(compared()[0].summary.estimatedGpa) }}</td>
+                  <td class="num">{{ formatGpa(compared()[1].summary.estimatedGpa) }}</td>
+                </tr>
+                <tr>
+                  <th scope="row">Recorded letter grades</th>
+                  <td class="num">{{ compared()[0].summary.total | number }}</td>
+                  <td class="num">{{ compared()[1].summary.total | number }}</td>
+                </tr>
+                <tr>
+                  <th scope="row">Sections</th>
+                  <td class="num">{{ compared()[0].sectionCount }}</td>
+                  <td class="num">{{ compared()[1].sectionCount }}</td>
+                </tr>
+                @for (grade of letterGrades; track grade) {
+                  <tr>
+                    <th scope="row">{{ grade }} percentage</th>
+                    <td class="num">{{ percentage(compared()[0], grade) }}</td>
+                    <td class="num">{{ percentage(compared()[1], grade) }}</td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+
+        <p class="message message-info disclaimer">
+          Historical grades are shaped by many factors, including course format, exams, student cohorts and
+          grading policies that change over time. These numbers describe past offerings only; they are not a
+          rating of any instructor and do not guarantee future results. GPA values are estimated from A&ndash;F
+          counts, and co-taught sections count toward each listed instructor.
+        </p>
+        <p class="attribution">
+          <a href="https://icssc.link/about-anteaterapi" target="_blank" rel="noopener">Data from Anteater API</a>
+        </p>
+      }
+    }
+  }
+}

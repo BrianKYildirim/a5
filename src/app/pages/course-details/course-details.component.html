@@ -1,0 +1,147 @@
+<p class="visually-hidden" role="status">{{ statusMessage() }}</p>
+
+@if (course(); as course) {
+  <a class="back-link" routerLink="/" [queryParams]="{ department: course.department, number: course.courseNumber }">
+    &larr; Back to course search
+  </a>
+}
+<h1 tabindex="-1">{{ heading() }}</h1>
+
+@switch (status()) {
+  @case ('loading') {
+    <p class="message">Loading historical grades...</p>
+  }
+  @case ('not-found') {
+    <div class="message message-error">
+      <p>We could not find a course with the identifier "{{ courseId() }}".</p>
+      <p><a routerLink="/">Return to course search</a></p>
+    </div>
+  }
+  @case ('error') {
+    <div class="message message-error">
+      <p>Unable to retrieve historical grades. {{ errorMessage() }}</p>
+      <p>
+        <button type="button" class="btn btn-secondary" (click)="load()">Try again</button>
+        <a routerLink="/" class="error-link">Back to course search</a>
+      </p>
+    </div>
+  }
+  @case ('ready') {
+    @if (course(); as course) {
+      <p class="muted course-meta">{{ unitsLabel(course) }}</p>
+      @if (course.description) {
+        <p class="description">{{ course.description }}</p>
+      }
+
+      @if (records().length === 0) {
+        <p class="message message-info">
+          No historical grade records are available for this course in Anteater API. This does not mean
+          no grades were given; the data may simply not include this course.
+        </p>
+      } @else {
+        <app-term-filter [years]="years()" [filter]="filter()" (filterChange)="onFilterChange($event)" />
+
+        @if (filteredRecords().length === 0) {
+          <p class="message message-info">
+            No historical grade records match the selected year and quarter. Try a different term or reset the filters.
+          </p>
+        } @else {
+          <section aria-labelledby="summary-heading">
+            <h2 id="summary-heading" class="visually-hidden">Summary statistics</h2>
+            <div class="stats-grid">
+              <div class="stat">
+                <span class="stat-label">Estimated average GPA</span>
+                <span class="stat-value">{{ formatGpa(summary().estimatedGpa) }}</span>
+              </div>
+              <div class="stat">
+                <span class="stat-label">Recorded letter grades</span>
+                <span class="stat-value">{{ summary().total | number }}</span>
+              </div>
+              <div class="stat">
+                <span class="stat-label">A grades</span>
+                <span class="stat-value">{{ formatPercent(summary().percentages?.A) }}</span>
+              </div>
+              <div class="stat">
+                <span class="stat-label">Historical sections</span>
+                <span class="stat-value">{{ filteredRecords().length }}</span>
+              </div>
+            </div>
+          </section>
+
+          <section class="card">
+            <app-grade-distribution
+              [summary]="summary()"
+              emptyMessage="These sections only recorded non-letter outcomes (such as Pass/No Pass), so no letter-grade statistics are available."
+            />
+            <p class="attribution">
+              <a href="https://icssc.link/about-anteaterapi" target="_blank" rel="noopener">Data from Anteater API</a>
+              &middot; GPA estimated from A&ndash;F counts (A=4, B=3, C=2, D=1, F=0). Pass/No Pass and withdrawals are excluded.
+            </p>
+          </section>
+
+          <section aria-labelledby="instructors-heading">
+            <h2 id="instructors-heading">Instructors</h2>
+            <p class="muted small">
+              Select two instructors to compare their historical distributions. Co-taught sections are counted
+              for each listed instructor.
+            </p>
+
+            <div class="table-wrapper">
+              <table class="data-table">
+                <caption class="visually-hidden">Instructors who taught this course in the selected terms</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Compare</th>
+                    <th scope="col">Instructor</th>
+                    <th scope="col" class="num">Est. avg GPA</th>
+                    <th scope="col" class="num">Letter grades</th>
+                    <th scope="col" class="num">A %</th>
+                    <th scope="col" class="num">Sections</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (instructor of instructors(); track instructor.name; let i = $index) {
+                    <tr>
+                      <td>
+                        <input
+                          type="checkbox"
+                          [id]="'instructor-' + i"
+                          [checked]="isSelected(instructor.name)"
+                          [disabled]="instructor.summary.total === 0 || (!isSelected(instructor.name) && selectedInstructors().length >= 2)"
+                          (change)="toggleInstructor(instructor.name)"
+                        />
+                      </td>
+                      <th scope="row"><label [for]="'instructor-' + i">{{ instructor.name }}</label></th>
+                      <td class="num">{{ formatGpa(instructor.summary.estimatedGpa) }}</td>
+                      <td class="num">{{ instructor.summary.total | number }}</td>
+                      <td class="num">{{ formatPercent(instructor.summary.percentages?.A) }}</td>
+                      <td class="num">{{ instructor.sectionCount }}</td>
+                    </tr>
+                  } @empty {
+                    <tr>
+                      <td colspan="6">No named instructors are listed for the selected sections.</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+
+            @if (comparableInstructorCount() < 2) {
+              <p class="message message-info">
+                A comparison is unavailable for this selection because fewer than two instructors have recorded
+                letter grades.
+              </p>
+            } @else {
+              <div class="compare-bar">
+                <p class="muted small" aria-live="polite">{{ selectedInstructors().length }} of 2 instructors selected</p>
+                <button type="button" class="btn btn-accent" [disabled]="selectedInstructors().length !== 2" (click)="compare()">
+                  Compare instructors
+                </button>
+              </div>
+            }
+          </section>
+        }
+      }
+    }
+  }
+}

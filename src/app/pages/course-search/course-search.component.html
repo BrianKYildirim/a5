@@ -1,0 +1,135 @@
+<h1 tabindex="-1">Course Search</h1>
+<p class="lead">
+  Explore UCI courses through historical grade data. Search for a course to see how letter grades
+  have been distributed in past offerings and how they compare between instructors.
+</p>
+
+<section class="card search-card" aria-labelledby="search-heading">
+  <h2 id="search-heading">Search Anteater API for Courses</h2>
+  <form class="search-form" (ngSubmit)="onSubmit()" role="search" aria-label="Course search">
+    <div class="field">
+      <label for="department">Department</label>
+      <input
+        id="department"
+        name="department"
+        type="text"
+        [(ngModel)]="department"
+        placeholder="e.g. COMPSCI"
+        autocomplete="off"
+        required
+        aria-describedby="department-hint"
+      />
+      <p id="department-hint" class="hint">
+        Use the UCI department code, e.g. I&amp;C SCI or MATH.
+      </p>
+    </div>
+    <div class="field">
+      <label for="course-number">Course number <span class="muted">(optional)</span></label>
+      <input
+        id="course-number"
+        name="courseNumber"
+        type="text"
+        [(ngModel)]="courseNumber"
+        placeholder="e.g. 161"
+        autocomplete="off"
+        aria-describedby="number-hint"
+      />
+      <p id="number-hint" class="hint">Letters are allowed, e.g. 45C or 2A.</p>
+    </div>
+    <div class="form-actions">
+      <button type="submit" class="btn">Search</button>
+      <button type="button" class="btn btn-secondary" (click)="clear()">Clear</button>
+    </div>
+  </form>
+</section>
+
+<p class="visually-hidden" role="status">{{ statusMessage() }}</p>
+
+<section aria-labelledby="results-heading">
+  <h2 id="results-heading">Results</h2>
+
+  @switch (status()) {
+    @case ('idle') {
+      <div class="message message-info">
+        <p>Enter a department and course number above, or try an example:</p>
+        <p class="examples">
+          @for (example of examples; track example.department + example.courseNumber) {
+            <button
+              type="button"
+              class="btn btn-secondary"
+              (click)="searchExample(example.department, example.courseNumber)"
+            >
+              {{ example.department }} {{ example.courseNumber }}
+            </button>
+          }
+        </p>
+      </div>
+    }
+    @case ('loading') {
+      <p class="message">Searching courses...</p>
+    }
+    @case ('invalid') {
+      <p class="message message-error">{{ errorMessage() }}</p>
+    }
+    @case ('error') {
+      <div class="message message-error">
+        <p>{{ errorMessage() }}</p>
+        <p>
+          <button type="button" class="btn btn-secondary" (click)="runSearch()">Try again</button>
+        </p>
+      </div>
+    }
+    @case ('success') {
+      @if (results().length === 0) {
+        <p class="message">
+          No courses found. Check the department and course number and try again.
+        </p>
+      } @else {
+        <p class="muted small">
+          {{ results().length }} course{{ results().length === 1 ? '' : 's' }} found{{
+            results().length === 100
+              ? ' (showing the first 100; add a course number to narrow the search)'
+              : ''
+          }}.
+        </p>
+        <ul class="results">
+          @for (course of results(); track course.id) {
+            <li class="card result">
+              <div class="result-header">
+                <h3>{{ course.department }} {{ course.courseNumber }}: {{ course.title }}</h3>
+                <span class="units">{{ unitsLabel(course) }}</span>
+              </div>
+              @if (course.description) {
+                <p class="description">{{ course.description }}</p>
+              }
+              <a class="btn" [routerLink]="['/course', course.id]">
+                View grades<span class="visually-hidden">
+                  for {{ course.department }} {{ course.courseNumber }}</span
+                >
+              </a>
+            </li>
+          }
+        </ul>
+      }
+    }
+  }
+</section>
+
+<section class="card notes" aria-labelledby="notes-heading">
+  <h2 id="notes-heading">About the historical data</h2>
+  <ul>
+    <li>Only grouped A, B, C, D and F counts are available, so plus/minus grades are not shown.</li>
+    <li>
+      Average GPAs are estimates calculated from those letter-grade counts, not official UCI
+      figures.
+    </li>
+    <li>Pass/No Pass and withdrawal outcomes are not counted in the letter-grade percentages.</li>
+    <li>
+      Some sections (for example, very small ones) and recent quarters may be missing from the data.
+    </li>
+    <li>
+      Past grade distributions describe previous offerings and do not predict any individual
+      student's results.
+    </li>
+  </ul>
+</section>

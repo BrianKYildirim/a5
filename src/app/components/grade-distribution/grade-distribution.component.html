@@ -1,0 +1,23 @@
+<figure class="distribution">
+  <figcaption>{{ heading() }}</figcaption>
+
+  @if (summary().percentages; as percentages) {
+    <ul class="grade-rows">
+      @for (grade of grades; track grade) {
+        <li class="grade-row">
+          <span class="grade-label"><span class="visually-hidden">Grade </span>{{ grade }}</span>
+          <span class="bar-track" aria-hidden="true">
+            <span class="bar grade-{{ grade.toLowerCase() }}" [style.width.%]="percentages[grade]"></span>
+          </span>
+          <span class="grade-value">
+            {{ formatPercent(percentages[grade]) }}
+            <span class="grade-count">({{ summary().counts[grade] | number }}<span class="visually-hidden"> grades</span>)</span>
+          </span>
+        </li>
+      }
+    </ul>
+    <p class="total">Total recorded letter grades: {{ summary().total | number }}</p>
+  } @else {
+    <p class="empty">{{ emptyMessage() }}</p>
+  }
+</figure>

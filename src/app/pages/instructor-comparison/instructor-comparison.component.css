@@ -1,0 +1,77 @@
+.controls {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+}
+
+.instructor-select {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: flex-start;
+  gap: 1rem;
+  margin: 0;
+}
+
+.instructor-select legend {
+  float: left;
+  width: 100%;
+  font-weight: 700;
+  color: var(--primary);
+}
+
+.instructor-select .field {
+  flex: 1 1 12rem;
+}
+
+.instructor-select select {
+  width: 100%;
+}
+
+.compare-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 1.25rem;
+  margin-bottom: 1.25rem;
+}
+
+.compare-grid .card {
+  margin: 0;
+}
+
+.mini-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.5rem;
+  margin: 0 0 1rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid var(--border);
+}
+
+.mini-stats dt {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.mini-stats dd {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--primary);
+}
+
+.disclaimer {
+  font-size: 0.9rem;
+}
+
+@media (max-width: 900px) {
+  .controls {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 768px) {
+  .compare-grid {
+    grid-template-columns: 1fr;
+  }
+}
